@@ -1,7 +1,4 @@
 # Does Visualization Help AI Scientists?
-
-The paper, a short tour of the code, and real agent traces. Nothing here needs to be run.
-
 ```
 paper/      LaTeX source
 code/       core source files, for reading
