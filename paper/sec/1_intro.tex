@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:intro}
+
+The first thing many scientists learn is to plot their data. A table of numbers becomes a curve, and patterns that were difficult to see become more obvious. A scientist might notice that an experiment has stopped improving, or that two seemingly different methods behave the same. For human researchers, visualization is a natural part of researching. Now, AI agents are doing research themselves, so a natural question is: 
+\vspace{-.05cm}
+\begingroup
+  \setlength{\leftmargini}{0.8em}
+  \begin{quote}
+      \centering
+      \textit{does visualization help AI Scientists in the same way?}
+  \end{quote}
+\endgroup
+\vspace{.05cm}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/teaser.pdf}
+    \caption{\textbf{Visualization changes what AI scientists try, but not what they find.} \emph{Top:} Opus~5 sees the same 15 ConvNeXt results as a table (Text) or as plots (Vision). Text reads exact numbers and lowers the weight decay. Vision reads curve shape and raises the learning rate. Both reach similar accuracy. \emph{Bottom:} Results across 315 replayed decisions, three models, and complete searches.}
+    \label{fig:teaser}
+\end{figure}
+
+In autoresearch, AI agents run experiments, interpret results, and decide what to try next~\citep{lu2026aiscientist, chen2025scienceagentbench, chan2025mlebench, chen2025mlrbench}. Like human scientists, they use results from previous experiments to guide their next decisions. These results can be presented in different ways, such as numerical measurements in a table or plots of the same measurements. Existing benchmarks study how models interpret charts~\citep{methani2020plotqa, masry2022chartqa, wang2024charxiv}, while recent work examines how they reason over textual and visual evidence~\citep{ho2026formatmatters, vansprang2026samecontent}. But interpreting a chart is not the same as using one to decide what to try next. What we do not know is whether visualizing experimental evidence helps agents choose better experiments and ultimately discover better solutions.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/design.pdf}
+    \caption{\textbf{Experimental design.} The same agent receives identical results as tables (Text) or plots (Vision). We compare the two at three levels: individual decisions from frozen research states, complete searches from a shared start, and open-ended code editing. Letters in (1) mark the choices from the Figure~\ref{fig:teaser} example. Search curves and code edits are illustrative.}
+    \label{fig:design}
+\end{figure*}
+
+To answer this, we build VISTA (Visual Information in Scientific Testing for Agents), a controlled evaluation that presents AI agents with identical experimental results either as numerical records (Text) or plots (Vision). For example, an agent trying to improve an image classifier might compare the validation accuracy of its previous experiments in a table or see those same results plotted. In either case, the agent has the same information to decide which training settings to test next.
+
+We evaluate agents through both individual research decisions and complete searches. First, we replay identical research histories under Text and Vision to measure how presentation affects the next experiment an agent chooses. We then run complete hyperparameter searches with three frontier models across seven search spaces spanning image classification, time-series forecasting, and reinforcement learning. Each Text--Vision pair starts from the same configuration and conducts 15 additional experiments, allowing us to compare their decisions and final results. Finally, we test two open-ended research environments, NanoGPT and Autoresearch, where agents modify training code and run new experiments rather than choose from a fixed set of configurations.
+
+Across these experiments, we find that visualization does not consistently improve research outcomes. When agents receive identical research histories, Text and Vision select different experiments in 59.98\% of comparisons, compared with 50.16\% disagreement when the same presentation is repeated ($\Delta_{\mathrm{div}}=0.0982$). Despite this difference, the experiments they choose are of similar average quality. Over complete searches, 43\% of matched pairs discover the same best configuration beyond their shared starting point, despite testing different configurations along the way. Vision helps agents discover strong configurations earlier in some search spaces, but performs worse in others. We see a similar pattern in open-ended research, where visualization changes subsequent actions without consistently improving final performance (Figure~\ref{fig:teaser}).

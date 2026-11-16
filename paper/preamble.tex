@@ -1,0 +1,144 @@
+%% This file contains a number of tweaks that are typically applied to the main document.
+%% They are not enabled by default, but can be enabled by uncommenting the relevant lines.
+
+%%
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{longtable}
+\usepackage{makecell}
+\usepackage[most]{tcolorbox}
+\usepackage{fvextra}
+\usepackage{float}
+
+% Appendix table of contents
+\usepackage{titletoc}
+
+\titlecontents{lsection}[0em]
+  {\addvspace{4pt}\bfseries}
+  {\thecontentslabel\hspace{0.8em}}
+  {}
+  {\hfill\contentspage}
+
+\titlecontents{lsubsection}[1.8em]
+  {}
+  {\thecontentslabel\hspace{0.8em}}
+  {}
+  {\titlerule*[0.5pc]{.}\contentspage}
+
+% Appendix prompt / evidence boxes
+\definecolor{babyblue}{HTML}{f0f7ff}
+
+\newtcolorbox{rationaleexample}{
+  colback=babyblue,
+  colframe=black,
+  boxrule=0.2pt,
+  arc=1pt,
+  left=6pt,
+  right=6pt,
+  top=6pt,
+  bottom=6pt,
+  before skip=6pt,
+  after skip=8pt
+}
+
+\definecolor{citeblue}{HTML}{0071BC}
+
+% Red appendix references
+% \newcommand{\appref}[1]{{\color{red}\ref{#1}}}
+\newcommand{\appref}[1]{\hyperref[#1]{\color{red}\ref*{#1}}}
+
+%% Inline annotations; for predefined colors, refer to "dvipsnames" in the xcolor package:
+%% https://tinyurl.com/overleaf-colors
+%%
+\newcommand{\red}[1]{{\color{red}#1}}
+\newcommand{\todo}[1]{{\color{red}#1}}
+\newcommand{\TODO}[1]{\textbf{\color{red}[TODO: #1]}}
+\newcommand{\tl}[1]{\textbf{\color{red}[TL: #1]}}
+%%
+%% disable for camera ready / submission by uncommenting these lines  
+%%
+% \renewcommand{\TODO}[1]{}
+% \renewcommand{\todo}[1]{#1}
+
+%%
+%% work harder in optimizing text layout. Typically shrinks text by 1/6 of page, enable
+%% it at the very end of the writing process, when you are just above the page limit
+%%
+% \usepackage{microtype}
+
+%%
+%% fine-tune paragraph spacing
+%%
+% \renewcommand{\paragraph}[1]{\vspace{.5em}\noindent\textbf{#1.}}
+
+%%
+%% globally adjusts space between figure and caption
+%%
+% \setlength{\abovecaptionskip}{.5em}
+
+
+%%
+%% Allows "the use of \paper to refer to the project name"
+%% with automatic management of space at the end of the word
+%%
+% \usepackage{xspace}
+% \newcommand{\paper}{ProjectName\xspace}
+
+%%
+%% Commonly used math definitions
+%%
+% \DeclareMathOperator*{\argmin}{arg\,min}
+% \DeclareMathOperator*{\argmax}{arg\,max}
+
+%%
+%% Tigthen underline
+%%
+% \usepackage{soul}
+% \setuldepth{foobar}
+
+%%
+%% Single-column appendix styling (matches ICLR layout for wide tables/figures)
+%%
+\makeatletter
+\newcommand{\iclrappendixstyle}{%
+  \clearpage
+  \setlength{\textwidth}{5.5in}%
+  \setlength{\oddsidemargin}{0.5in}%
+  \setlength{\evensidemargin}{0.5in}%
+  \onecolumn
+  \def\section{\@startsection{section}{1}{\z@}%
+    {-2.0ex plus -0.5ex minus -.2ex}{1.5ex plus 0.3ex minus 0.2ex}%
+    {\large\scshape\raggedright}}%
+  \def\subsection{\@startsection{subsection}{2}{\z@}%
+    {-1.8ex plus -0.5ex minus -.2ex}{0.8ex plus .2ex}%
+    {\normalsize\scshape\raggedright}}%
+  \def\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+    {-1.5ex plus -0.5ex minus -.2ex}{0.5ex plus .2ex}%
+    {\normalsize\scshape\raggedright}}%
+  \def\paragraph{\@startsection{paragraph}{4}{\z@}%
+    {1.5ex plus 0.5ex minus .2ex}{-1em}{\normalsize\bfseries}}%
+  \renewcommand\normalsize{\@setfontsize\normalsize\@xpt{11}%
+    \abovedisplayskip 7pt plus2pt minus5pt%
+    \belowdisplayskip \abovedisplayskip
+    \abovedisplayshortskip 0pt plus3pt%
+    \belowdisplayshortskip 4pt plus3pt minus3pt}%
+  \renewcommand\small{\@setfontsize\small\@ixpt{10}}%
+  \renewcommand\footnotesize{\@setfontsize\footnotesize\@ixpt{10}}%
+  \renewcommand\scriptsize{\@setfontsize\scriptsize\@viipt{8}}%
+  \renewcommand\tiny{\@setfontsize\tiny\@vipt{7}}%
+  \renewcommand\large{\@setfontsize\large\@xiipt{14}}%
+  \renewcommand\Large{\@setfontsize\Large\@xivpt{16}}%
+  \renewcommand\LARGE{\@setfontsize\LARGE\@xviipt{20}}%
+  \normalsize
+  \setlength{\parindent}{0pt}%
+  \setlength{\parskip}{.5pc}%
+  \setlist[itemize]{leftmargin=2.5em}%
+  \setlist[enumerate]{leftmargin=2.5em}%
+  \captionsetup{font=normalsize,labelsep=colon}%
+  \renewcommand{\topfraction}{0.7}%
+  \renewcommand{\bottomfraction}{0.3}%
+  \renewcommand{\textfraction}{0.2}%
+  \renewcommand{\floatpagefraction}{0.5}%
+  \hypersetup{linkcolor=black,citecolor=citeblue,urlcolor=citeblue}%
+}
+\makeatother

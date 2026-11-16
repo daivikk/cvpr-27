@@ -1,0 +1,4 @@
+Continue the investigation. Each time, choose one configuration you have not yet run, using the
+run_experiment tool. After each experiment you will receive its empirical result. Use the
+accumulated evidence to choose the next experiment. Experiments that are invalid or already run
+are not counted.

@@ -1,0 +1,266 @@
+# Render spec: how each search space's results are drawn (Vision) and formatted (Text).
+#
+# Choices are made only for readability, parity and faithful representation -- never by which
+# one produces a better Vision result.
+#
+# AXIS POLICY IS PER WORLD (see `axis_policy`), and there are exactly two policies:
+#
+#   fixed      One frozen range per world x metric, identical for every candidate and every
+#              evidence regime. Preflight VERIFIES zero clipping; rendering fails loudly rather
+#              than clip, so magnitude differences between weak and strong runs stay visible.
+#
+#   autoscale  Limits are derived from THIS candidate's own mean +/- SD envelope, padded by
+#              `autoscale.pad_fraction` on both sides. Adopted for the three forecasting worlds
+#              and the three RL worlds, because under one frozen range the median candidate used
+#              5.5% (electricity) to 17% (pedestrian) of the signed-error axis height and
+#              rendered as a flat line at zero -- which normalises poor and strong runs into the
+#              same shape just as surely as autoscaling does, while also hiding the shape that
+#              carries the signal. The RL worlds have the same problem for the same reason: one
+#              frozen range per world x metric must span a bank whose weak and divergent
+#              candidates set the extremes, so a typical candidate's own shape collapses.
+#              ConvNeXt keeps `fixed`; the axis policy is therefore MIXED ACROSS WORLDS.
+#
+# The cost of `autoscale` is that the plot no longer carries global magnitude information. That
+# is repaid explicitly: `presentation_block` states the realised per-candidate limits as common
+# task metadata, byte-identical to Text, Vision and Endpoint, so the scale is never Vision-only.
+
+status: frozen
+text_renderer_version: v2
+vision_renderer_version: v3.2
+
+axis_policy:
+  convnext_imagenet: fixed
+  rl_drone: autoscale
+  rl_freeway: autoscale
+  rl_tower: autoscale
+  fcst_pedestrian: autoscale
+  fcst_electricity: autoscale
+  fcst_traffic: autoscale
+
+autoscale:
+  # Padding on BOTH sides, as a fraction of the mean +/- SD span, so curves never sit against the
+  # frame. Limits are rounded OUTWARD to `rounding.min_sig_digits`, so the range stated in the
+  # presentation metadata is exactly the range drawn and can never clip the data it describes.
+  pad_fraction: 0.10
+  degenerate_pad_fraction: 0.10   # used when the envelope has zero span (a constant series)
+
+  # After-init y-zoom inset. Normalized value error opens with a large initialization transient
+  # and then settles near zero, so under autoscale that transient alone sets the y range and the
+  # stretch the agent reasons over renders as a flat line -- the same flattening autoscale exists
+  # to remove, one level down. Where the transient dominates, the post-init stretch is redrawn on
+  # its own y scale as an inset in the panel's empty upper-right sky. The main panel keeps
+  # its full autoscale range, so the inset is additional and never clips or replaces a series.
+  #
+  # NOTE (final contract): the inset's second y scale is VISION-ONLY. It used to be disclosed to
+  # every condition through `presentation_block`, but no renderer emits a presentation block under
+  # the final contract, so that compensation no longer exists. This is intended, not a leak: Vision
+  # receives a plot and Text receives the numbers the plot is drawn from, which IS the manipulation
+  # under test. The inset shows normalized value error, never the objective, and reveals nothing
+  # about candidates that were not queried.
+  #
+  # `panel_keys` is the whole eligibility list: normalized_value_error only. td_error_abs is NOT
+  # included -- it is a DQN-only panel and has not been shown to have the same
+  # spike-dominates-axis shape; adding it would be a named change here plus a changelog entry.
+  # Only worlds under axis_policy: autoscale are eligible (a zoom would contradict a frozen
+  # range), which in practice means the RL worlds, the only ones carrying this panel.
+  nve_inset:
+    panel_keys: [normalized_value_error]
+    # ABSOLUTE training progress, never a fraction of the observed x: on a run that stops at
+    # progress 0.4 a relative cut would leave the init spike inside the "bulk" it is cutting away.
+    x_cut: 0.15
+    # Fire only when the full range is at least this many times the post-init range, so a panel
+    # that is already readable is left alone.
+    spike_ratio: 3.0
+    # And only when the post-init stretch has at least this many observed points to draw.
+    min_bulk_points: 4
+
+# Drawn as a reference line wherever the panel appears, in every world. Sign is the quantity of
+# interest on a signed-error panel, and under autoscale zero is generally NOT at the midpoint.
+zero_line_panels: [signed_error]
+
+# Panel arrangement. `stacked` (the default) is one panel per row, equal heights.
+# `emphasis` gives `primary_panel` the full top row and lays the remaining panels side by side
+# beneath it, so the objective metric is legible at the same figure size as its diagnostics.
+layouts:
+  convnext_imagenet:
+    kind: emphasis
+    primary_panel: val_acc
+    height_ratios: [2.0, 1.0]
+    extra_width_in: 0.4
+    extra_height_in: 0.8
+    y_tick_step:
+      val_acc: 5.0
+      train_loss: 1.0
+      val_loss: 1.0
+
+figure:
+  dpi: 160
+  width_in: 7.2
+  height_in: 6.6
+  facecolor: white
+  font_family: DejaVu Sans
+  font_size: 10
+  title_size: 11
+  label_size: 10
+  tick_size: 9
+  line_width: 1.9
+  line_color: "#0077BB"
+  band_alpha: 0.22
+  event_marker: o
+  event_marker_size: 34
+  event_capsize: 3.0
+  connect_event_series: false      # a line would imply interpolation between observations
+
+rounding:
+  # Agent-facing display precision. Scoring always uses raw floats.
+  default_decimals: 4
+  min_sig_digits: 4
+
+uncertainty:
+  representation: mean_pm_sd
+  grid: shaded_band          # mean +/- SD band, only where SD is defined
+  event: error_bars
+
+missing:
+  text_marker: "--"
+  vision: gap                # no marker drawn, no segment bridged
+
+# Frozen axis table: world -> panel key -> [lo, hi].
+# x axes are frozen per domain; y axes per world x metric.
+axes:
+
+  convnext_imagenet:
+    # Already validated in the ConvNeXt dev sweep; reused unchanged.
+    x: [0.0, 59.0]
+    x_ticks: [0, 10, 20, 30, 40, 50, 59]
+    y:
+      val_acc: [0.0, 75.0]
+      train_loss: [0.0, 8.0]
+      val_loss: [0.0, 8.0]
+
+  # RL x is training progress in (0, 1]; identical for every candidate in a world so that
+  # candidates with different realized point counts (Tower: 64 / 43 / 21) share one axis.
+  # Drone's policy is continuous, so its entropy is legitimately negative.
+  #
+  # v3.1: the three RL worlds use axis_policy: autoscale, so y limits are computed per candidate
+  # and `y_bank_envelope` binds NOTHING at render time -- exactly as for forecasting. It is the
+  # recorded full-bank scan, kept so preflight can report how far a candidate's realised limits
+  # sit from the bank extremes and so the old fixed ranges remain auditable. x remains frozen.
+  rl_drone:
+    x: [0.0, 1.0]
+    y_bank_envelope:
+      episode_return: [-100.0, 550.0]          # covers both regimes [-61, 495.1]
+      policy_entropy: [-20.0, 20.0]            # covers both regimes [-12.59, 16.62]
+      normalized_value_error: [-2.0, 10.0]     # covers both regimes [-1.268, 5.608]
+
+  rl_freeway:
+    x: [0.0, 1.0]
+    y_bank_envelope:
+      episode_return: [-10.0, 50.0]            # covers both regimes [-7.49, 38.65]
+      policy_entropy: [-0.5, 2.0]              # covers both regimes [-0.2366, 1.314]
+      normalized_value_error: [-2500.0, 10000.0]  # covers both regimes [-1673, 6245]
+      epsilon: [0.0, 1.0]                      # covers both regimes [0.01, 0.9716]
+      td_error_abs: [-0.01, 0.1]               # covers both regimes [-0.00546, 0.07433]
+
+  rl_tower:
+    x: [0.0, 1.0]
+    y_bank_envelope:
+      episode_return: [-2.0, 2.0]              # covers both regimes [-1.060, 1.762]
+      policy_entropy: [0.0, 2.5]               # covers both regimes [0.3132, 1.924]
+      normalized_value_error: [-10.0, 200.0]   # covers both regimes [-1.389, 125.4]
+      epsilon: [0.0, 1.0]                      # covers both regimes [0.01, 0.9233]
+      td_error_abs: [-0.01, 0.2]               # covers both regimes [-0.00099, 0.09652]
+
+  # The three forecasting worlds use axis_policy: autoscale, so y limits are computed per
+  # candidate and `y_bank_envelope` binds NOTHING at render time. It is the recorded full-bank
+  # scan, kept so preflight can report how far a candidate's realised limits sit from the bank
+  # extremes and so the old fixed ranges remain auditable. x remains frozen in both policies.
+
+  fcst_pedestrian:
+    x: [1.0, 24.0]
+    y_bank_envelope:
+      forecast: [-500.0, 5000.0]               # bank [-294, 2956]
+      abs_error: [0.0, 5.0]                    # bank [0.0759, 3.096]
+      signed_error: [-2.0, 2.0]                # bank [-1.274, 1.814]
+
+  fcst_electricity:
+    x: [0.0, 168.0]
+    y_bank_envelope:
+      forecast: [50.0, 1000.0]                 # covers both regimes [109.9, 665.4]
+      abs_error: [0.0, 20.0]                   # covers both regimes [0.4564, 10.60]
+      signed_error: [-2.0, 10.0]               # covers both regimes [-1.419, 5.779]
+
+  fcst_traffic:
+    x: [0.0, 168.0]
+    y_bank_envelope:
+      forecast: [-0.01, 0.1]                   # covers both regimes [-0.0022, 0.0765]
+      abs_error: [-1.0, 25.0]                  # covers both regimes [-0.0014, 21.25]
+      signed_error: [-10.0, 20.0]              # covers both regimes [-6.353, 16.56]
+
+# Fixed non-linear scales. A frozen symlog axis is still fixed for every candidate -- it does not
+# autoscale -- but it keeps the bulk of a heavy-tailed metric readable instead of flattening it.
+#
+# v3.1: EMPTY. The only entries were rl_freeway and rl_tower normalized_value_error, and they
+# existed solely to rescue a heavy-tailed metric under one frozen range. Those worlds now
+# autoscale per candidate, which solves the same problem at the source; leaving a symlog entry
+# would keep a frozen log axis underneath an autoscaled range, mixing the two policies inside one
+# panel and making the disclosed [lo, hi] harder to read than the linear axis it describes. The
+# key is retained so a future world can declare a fixed non-linear scale without a code change.
+y_scale: {}
+
+# Ranges cover the full bank, rounded outward, and are
+# committed here as literals. Preflight only VERIFIES that no candidate clips.
+#
+# v2: ranges widened so that ONE frozen range per world x metric covers BOTH evidence regimes.
+# Binning averages extremes away, so native resolution exposes wider peaks than controlled did.
+# Using a different range per regime would make the axis a second difference between regimes, so
+# the union is used and every regime and candidate renders on identical axes.
+#
+# v3: three changes, none of which touch canonical evidence or its hash.
+#   1. Forecasting moves to axis_policy: autoscale, with the realised limits disclosed to every
+#      condition through presentation_block (see the header). RL and ConvNeXt stay `fixed`, so
+#      the axis policy is now mixed across worlds and must be reported as such.
+#   2. ConvNeXt adopts layouts.convnext_imagenet (emphasis): val_acc across the top two thirds
+#      with ticks every 5, train_loss and val_loss side by side beneath.
+#   3. Every condition receives an `Experiment N` header line. It is in the COMMON header, not
+#      the figure alone, so the turn index is never a Vision-only cue.
+#
+# v3.1: the three RL worlds move to axis_policy: autoscale on exactly the forecasting rules --
+# per-candidate y from the mean +/- SD envelope, pad_fraction 0.10 both sides, rounded outward,
+# x still frozen, realised limits disclosed to Text, Vision and Endpoint alike through
+# presentation_block. Their `y` literals become `y_bank_envelope` and their symlog entries are
+# removed. ConvNeXt remains `fixed`. Canonical evidence and its hash are untouched: this changes
+# only how the same numbers are drawn. Freeway panel 1 stays unconnected event dots
+# (connect_event_series: false) -- a line would invent return between episode completions.
+#
+# v3.2: conditional after-init y-zoom inset on normalized_value_error (knobs under
+# `autoscale.nve_inset`).
+#   WHY: per-candidate autoscale fixed the cross-candidate flattening but not this panel. NVE
+#     opens with an initialization transient an order of magnitude above the rest of the run, and
+#     that single early point sets the whole range -- three different Freeway candidates drew
+#     essentially the same [-6.6, 23.8] and read as a flat line after progress 0.3. 
+#   WHAT: when the full range is >= `spike_ratio` times the range of the stretch after
+#     `x_cut` (and that stretch has >= `min_bulk_points` observed points), the post-init stretch
+#     is redrawn on its own y scale in an inset in the panel's empty upper-right sky, bordered
+#     distinctly and titled "y-zoom (after init)". Points before the cut are MASKED, not dropped,
+#     so gaps stay gaps. The inset x stops at the last observed bulk point, so a run that died at
+#     progress 0.4 shows no empty 0.4-1.0 inside its own zoom. If a candidate's NVE is not
+#     spike-dominated, no inset is drawn.
+#   DISCLOSED: the inset y range is scale information Vision would read off the inset frame, so
+#     presentation_block states it -- `y inset (zoom on training progress >= 0.15) = [lo, hi]` --
+#     byte-identically to Text, Vision and Endpoint, exactly as autoscale ylims are. Candidates
+#     that grow that line change `presentation_sha256`; cross-condition equality still holds.
+#   UNCHANGED: canonical evidence and its sha256 (this is presentation, like autoscale); the
+#     first NVE point stays in the evidence; x stays frozen; the main panel keeps its full
+#     autoscale range and nothing is clipped; `y_scale` stays empty -- no symlog is restored; and
+#     Freeway panel 1 stays unconnected event dots.
+#   HOW OFTEN IT FIRES, measured over the controlled banks at spike_ratio 3.0:
+#     Drone 224/252, Freeway 204/252, Tower 84/252. So on Drone and Freeway the inset is not a
+#     rare rescue -- it is how normalized value error is usually drawn -- while Tower at 33%
+#     shows the threshold still discriminates rather than rubber-stamping. 3.0 is KEPT with that
+#     known. Raising it to make insets uncommon would hide exactly the flattening this exists to
+#     expose, and the threshold was never chosen for its firing rate. Recorded because a reader
+#     should not infer rarity from the word "conditional".
+#     A candidate later cleanup, optional and NOT a blocker: always inset NVE, so the ~20% of
+#     candidates without one are not an arbitrary gap in how the panel is presented. That would
+#     be a named change here, not a threshold tweak.

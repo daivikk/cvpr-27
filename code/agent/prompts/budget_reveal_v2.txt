@@ -1,0 +1,6 @@
+BUDGET
+You now have exactly {{K}} further experiments. Each time, choose one configuration you have not
+yet run, using the run_experiment tool. After each experiment you will receive its empirical
+result. Use the accumulated evidence to choose the next experiment. Continue until all {{K}} of
+these experiments have been used. Experiments that are invalid or already run do not count
+against this budget.

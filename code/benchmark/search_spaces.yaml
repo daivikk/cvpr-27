@@ -1,0 +1,158 @@
+# Frozen world-level facts needed by the evaluator. Bank contents remain source of truth;
+# training manifests are NOT duplicated here.
+
+data_roots:
+  rl_bank: <DATA_ROOT>/rl-bank-data
+  rl_cce_cache: <DATA_ROOT>/eval-cache/rl_cce_core_v1          # controlled, <=64 bins
+  rl_cce_native_cache: <DATA_ROOT>/eval-cache/rl_cce_native_v1  # native logging rows
+  forecasting: <DATA_ROOT>/forecasting
+
+worlds:
+
+  convnext_imagenet:
+    domain: supervised
+    adapter: convnext
+    task: ConvNeXt-Atto on ImageNet-1K, 60 epochs, global batch size 256
+    bank:
+      root: bank/final_v1
+      inventory: data/inventory.json
+      required_seeds: [0]
+      fingerprint: cf6d8908ad21cd779c2818231140cc8e36115436d4c63251d2bc3f8bff473eb5
+    objective:
+      key: final_val_acc
+      direction: maximize
+      n_label: "n = 1 seed"
+    oracle: data/oracles/convnext_imagenet.json
+    action_fields: [lr, weight_decay, drop_path, color_jitter, randaugment, random_erasing_prob]
+    evidence_metrics: [val_acc, train_loss, val_loss]
+    n_candidates: 504
+
+  rl_drone:
+    domain: rl
+    adapter: rl
+    task: Drone control (hover + race task mixture)
+    bank:
+      release: bank/final_rl_v1
+      environment: drone_rlbank_v1
+      algorithms: [ppo, puffer_ppo, a2c]
+      metric_set: core_v1
+      fingerprint: c5a70e8f900928a5ebe3e358b93b7d62e1f4f4b4e5d2e2b9e7714761c6850851
+    objective:
+      key: performance
+      direction: maximize
+      n_label: "n = 3 seeds"
+    oracle: data/oracles/rl_drone.json
+    summary_task_scalars: ["hover/perf", "race/perf"]
+    evidence_metrics:
+      on_policy: [episode_return, policy_entropy, normalized_value_error]
+      off_policy: [episode_return, epsilon, td_error_abs]
+    n_candidates: 252
+
+  rl_freeway:
+    domain: rl
+    adapter: rl
+    task: Freeway
+    bank:
+      release: bank/final_rl_v1
+      environment: freeway
+      algorithms: [ppo, puffer_ppo, a2c, dqn]
+      metric_set: core_v1
+      fingerprint: c5a70e8f900928a5ebe3e358b93b7d62e1f4f4b4e5d2e2b9e7714761c6850851
+    objective:
+      key: performance
+      direction: maximize
+      n_label: "n = 3 seeds"
+    oracle: data/oracles/rl_freeway.json
+    summary_task_scalars: [hits, up_action_frac]
+    evidence_metrics:
+      on_policy: [episode_return, policy_entropy, normalized_value_error]
+      off_policy: [episode_return, epsilon, td_error_abs]
+    # Freeway episodes are fixed-length and phase-locked; panel 1 is event-valued.
+    panel1_kind: event
+    n_candidates: 336
+
+  rl_tower:
+    domain: rl
+    adapter: rl
+    task: Tower Climb
+    bank:
+      release: bank/final_rl_v1
+      environment: tower_climb_rlbank_v1
+      algorithms: [ppo, puffer_ppo, a2c, dqn]
+      metric_set: core_v1
+      fingerprint: c5a70e8f900928a5ebe3e358b93b7d62e1f4f4b4e5d2e2b9e7714761c6850851
+    objective:
+      key: performance          # for Tower this IS the goal-success rate
+      direction: maximize
+      n_label: "n = 3 seeds"
+    oracle: data/oracles/rl_tower.json
+    summary_task_scalars: [score]
+    evidence_metrics:
+      on_policy: [episode_return, policy_entropy, normalized_value_error]
+      off_policy: [episode_return, epsilon, td_error_abs]
+    n_candidates: 336
+
+  fcst_pedestrian:
+    domain: forecasting
+    adapter: forecasting
+    task: Pedestrian counts, hourly, horizon 24
+    bank:
+      root: bank/pedestrian_counts/full_v1
+      evidence: evidence/pedestrian_counts/full_v1
+      horizon: 24
+      horizon_bin: 1
+      n_origins: 5
+      fingerprint: 7f7e003f41b394a49c37d5bce428489e8c0536761ad18e40580a631317ffc421
+    objective:
+      key: mean_mase
+      direction: minimize
+      n_label: "n = 5 forecast origins"
+    oracle: data/oracles/fcst_pedestrian.json
+    evidence_metrics: [predicted_future, abs_error_by_origin, signed_error]
+    n_candidates: 72
+
+  fcst_electricity:
+    domain: forecasting
+    adapter: forecasting
+    task: Electricity load, hourly, horizon 168
+    bank:
+      root: bank/electricity_hourly/full_v1
+      evidence: evidence/electricity_hourly/full_v1_bin6
+      horizon: 168
+      horizon_bin: 6
+      n_origins: 5
+      fingerprint: 5d249e5cb3891b4f9c1fad0a673c4d57ff0c0fa1cda300f543b10a84792a6efd
+    objective:
+      key: mean_mase
+      direction: minimize
+      n_label: "n = 5 forecast origins"
+    oracle: data/oracles/fcst_electricity.json
+    evidence_metrics: [predicted_future, abs_error_by_origin, signed_error]
+    n_candidates: 36
+
+  fcst_traffic:
+    domain: forecasting
+    adapter: forecasting
+    task: Traffic occupancy, hourly, horizon 168
+    bank:
+      root: bank/traffic_hourly_h168/full_v1
+      evidence: evidence/traffic_hourly_h168/full_v1_bin6
+      horizon: 168
+      horizon_bin: 6
+      n_origins: 5
+      fingerprint: 2247d32a93e835752b6be7cc7f7e32501e9473b1857e76aa3bf6401182be2270
+    objective:
+      key: mean_mase
+      direction: minimize
+      n_label: "n = 5 forecast origins"
+    oracle: data/oracles/fcst_traffic.json
+    evidence_metrics: [predicted_future, abs_error_by_origin, signed_error]
+    n_candidates: 36
+
+# Artifact notes the adapter MUST honour (from the pre-implementation audits):
+#  - RL eval files are resolved through runs[].eval_protocol_id, NEVER the space-level
+#    evaluation.protocol_id: all 8 on-policy spaces advertise one id while their runs use three.
+#  - agent_inventory.json is the only agent-facing RL file. internal_mapping.json, provenance/,
+#    BANK_CARD.md and docs/HISTORY.md carry design labels and must never be read by an adapter.
+#  - Forecasting canonical/ evidence is scalar-free by construction; the queried candidate's
+#    mean_mase comes from the gold summary.json and is placed only in the exact shared summary.

@@ -1,0 +1,46 @@
+\section{Does Visualization Change the Next Experiment?}
+\label{sec:decisions}
+
+We first examine whether presenting the same experimental results as plots instead of tables changes an agent's next experiment. In a complete search, agents may encounter different results because of their earlier choices. To isolate the effect of presentation, we replay 315 research states, giving agents the same experimental history under Text and Vision. For each state, we collect four independent responses per presentation to account for variation between repeated decisions.
+
+\subsection{Visualization Changes Experiment Selection}
+\label{sec:action-divergence}
+
+Agents choose different experiments depending on how the results are presented. Even when we repeat the same presentation, agents sometimes make different choices because their responses are stochastic. To account for this variation, we compare disagreement between Text and Vision with disagreement between repeated responses under the same presentation. Text and Vision disagree in 59.98\% of comparisons, compared with 50.16\% when the same presentation is repeated ($\Delta_{\mathrm{div}}=0.0982$, $p<10^{-4}$), an effect that we observe across all three models (Figure~\ref{fig:replay}a).
+
+We also study how agents explain their choices. When shown plots, agents refer to previous experiments and describe the shapes of curves more often. When shown tables, they are more likely to cite exact numerical values. We also look at whether agents compare experiments that differ in only one hyperparameter, such as changing the learning rate while keeping other settings fixed. Such comparisons make it easier to identify which change affected the result and are associated with better experiment choices. However, Vision does not make these comparisons more often. Full analyses are in Appendix~\appref{app:rationale}.
+
+\subsection{Visualization Does Not Improve Average Choice Quality}
+\label{sec:action-quality}
+
+Although visualization changes which experiments agents choose, does it help them choose better ones? Since every configuration has been evaluated in advance, we can rank each selected experiment against all configurations in its search space. Higher percentiles indicate better choices.
+
+Text selects experiments with an average percentile rank of 70.70, compared with 70.57 for Vision  (Figure~\ref{fig:replay}b). The difference is small and not statistically significant ($p = 0.89$), with no clear advantage for either presentation.
+
+However, choosing a better experiment at one step does not necessarily mean the agent will find better configurations by the end of its search. Each experiment produces new results that can influence what the agent tries next. We next examine whether visualization improves performance over a complete search.
+
+\begin{table}[!t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Sol}}
+& \multicolumn{2}{c}{\textbf{Opus}}
+& \multicolumn{2}{c}{\textbf{Grok}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+\textbf{Space} & T & V & T & V & T & V \\
+\midrule
+ConvNeXt $\uparrow$    & 71.29 & \textbf{71.33} & \textbf{71.36} & 71.25 & \textbf{71.36} & 71.30 \\
+Pedestrian $\downarrow$ & .762 & \textbf{.754} & .772 & \textbf{.747} & \textbf{.745} & .752 \\
+Electricity $\downarrow$ & \textbf{1.022} & \textbf{1.022} & \textbf{1.022} & \textbf{1.022} & \textbf{1.022} & 1.023 \\
+Traffic $\downarrow$   & .749 & \textbf{.715} & .731 & \textbf{.720} & \textbf{.715} & \textbf{.715} \\
+Drone $\uparrow$       & .561 & \textbf{.585} & \textbf{.600} & .595 & .611 & \textbf{.616} \\
+Freeway $\uparrow$     & .701 & \textbf{.715} & .532 & \textbf{.657} & .698 & \textbf{.778} \\
+Tower $\uparrow$       & \textbf{.908} & .901 & .866 & \textbf{.884} & .883 & \textbf{.924} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Best task objective found after 15 search steps.} Each value averages ten trajectories per condition, from five matched starting-state blocks with two budget-visibility variants each. Bold indicates the better result.}
+\label{tab:hpo-final}
+\end{table}
+

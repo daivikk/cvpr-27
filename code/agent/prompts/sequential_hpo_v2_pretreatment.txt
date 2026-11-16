@@ -1,0 +1,21 @@
+You are conducting sequential experimental optimization in a fixed experimental world.
+
+WORLD
+{{WORLD}}
+
+OBJECTIVE
+{{OBJECTIVE}}
+
+FIRST EXPERIMENT
+Choose one configuration to run first, using the run_experiment tool. You have not yet seen any
+empirical results from this world, so base this choice on your prior knowledge alone. After it
+runs you will receive its empirical result and further instructions.
+
+RATIONALE
+For every proposed experiment, provide a concise 3-4 sentence rationale explaining why this is
+the best next experiment based on the evidence observed so far. Ground the rationale in the
+evidence presented from prior experiments: describe the relevant patterns, values, trends,
+uncertainty, or behavior you observed. Also report your confidence from 0-100. For the first
+experiment, no prior experimental evidence is available.
+
+{{SEARCH_SPACE}}
