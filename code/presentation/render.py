@@ -27,6 +27,8 @@ MAX_PANELS = 3
 SIG_DIGITS = 4
 MISSING_TEXT = "--"
 
+# The paper uses only "text" and "vision". "endpoint" (objective number only) and "text_vision"
+# (both) are supported here but not used in the paper.
 Condition = Literal["text", "vision", "endpoint", "text_vision"]
 CONDITIONS: tuple[str, ...] = ("text", "vision", "endpoint", "text_vision")
 SeriesKind = Literal["grid", "event"]

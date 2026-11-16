@@ -21,10 +21,10 @@ We construct seven experiment banks across image classification, time-series for
 ConvNeXt & Supervised & ImageNet classification & 504 & 6 & 3 & Val.\ accuracy ($\uparrow$) \\
 Pedestrian & Forecasting & Pedestrian count & 72 & 5 & 5 origins & Val.\ MASE ($\downarrow$) \\
 Electricity & Forecasting & Electricity load & 36 & 4 & 5 origins & Val.\ MASE ($\downarrow$) \\
-Traffic & Forecasting & Traffic volume & 36 & 4 & 5 origins & Val.\ MASE ($\downarrow$) \\
-Drone & RL & Drone racing & 252 & 3 algos $\times$ 84 & 3 & Held-out perf.\ ($\uparrow$) \\
-Freeway & RL & Lane merging & 336 & 4 algos $\times$ 84 & 3 & Held-out perf.\ ($\uparrow$) \\
-Tower & RL & Tower defense & 336 & 4 algos $\times$ 84 & 3 & Success rate ($\uparrow$) \\
+Traffic & Forecasting & Traffic occupancy & 36 & 4 & 5 origins & Val.\ MASE ($\downarrow$) \\
+Drone & RL & Drone hover + race & 252 & 3 algos $\times$ 84 & 3 & Held-out perf.\ ($\uparrow$) \\
+Freeway & RL & Crossing traffic lanes & 336 & 4 algos $\times$ 84 & 3 & Held-out perf.\ ($\uparrow$) \\
+Tower & RL & Tower Climb & 336 & 4 algos $\times$ 84 & 3 & Success rate ($\uparrow$) \\
 \midrule
 \multicolumn{3}{@{}l}{\textbf{Total}} & \textbf{1,572} & & & \\
 \bottomrule
@@ -239,7 +239,7 @@ forecast step h & abs\_error & abs\_error\_sd & signed\_error \\
 \label{app:sweeps-rl}
 
 \paragraph{Environments.}
-Three PufferLib \citep{suarez2025pufferlib} environments span different RL challenges: Drone (racing through waypoints; continuous control, dense reward), Freeway (lane merging in traffic; discrete actions, sparse reward), and Tower (tower-defense strategy; discrete actions, delayed reward). Each environment uses a PufferLib-wrapped variant pinned to a specific commit for reproducibility.
+Three PufferLib \citep{suarez2025pufferlib} environments span different RL challenges: Drone (hovering and racing through waypoints; continuous control, dense reward), Freeway (crossing lanes of traffic; discrete actions, sparse reward), and Tower Climb (climbing to a goal; discrete actions, delayed reward). Each environment uses a PufferLib-wrapped variant pinned to a specific commit for reproducibility.
 
 \paragraph{Algorithms and spaces.}
 The bank covers both on-policy and off-policy families. Drone uses three on-policy algorithms (PPO with GAE \citep{schulman2016gae}, Puffer-PPO, and A2C \citep{mnih2016asynchronous}) with 84 sampled configurations each (252 total). Freeway and Tower add DQN, giving four algorithms $\times$ 84 configurations = 336 each. The 84 per-algorithm configurations are drawn from a Latin-hypercube sample \citep{mckay1979lhs} over the algorithm's native hyperparameter space. Table~\ref{tab:rl-factors} lists the swept hyperparameters.
@@ -672,7 +672,7 @@ We analyze the rationales accompanying the next-experiment decisions in the matc
 \texttt{explore}         & Explore reasoning: try a qualitatively new region   & ``\textbf{try a completely different} architecture'' \\
 \bottomrule
 \end{tabular}
-\caption{Ten rationale features shown in Figure~\ref{fig:evidence-strategy}. Each feature is detected by a deterministic regex classifier operating on the rationale string alone (no access to condition, space, or outcome). Boldface marks the triggering pattern.}
+\caption{Ten rationale features shown in Figure~\ref{fig:replay}b. Each feature is detected by a deterministic regex classifier operating on the rationale string alone (no access to condition, space, or outcome). Boldface marks the triggering pattern.}
 \label{tab:rationale-features}
 \end{table*}
 

@@ -78,7 +78,7 @@ EVIDENCE_CONTRACT_VERSION = "final_evidence_contract.v2"
 PRIMARY_CONDITIONS = ("text", "vision")
 # text_vision receives exactly the union of the Text and Vision renderings of one canonical
 # evidence object -- no additional underlying data.
-RICH_CONDITIONS = ("text", "vision", "text_vision")
+RICH_CONDITIONS = ("text", "vision", "text_vision")  # the paper uses only text and vision
 
 
 class EpisodeError(RuntimeError):
@@ -110,7 +110,7 @@ class Branch:
     regime: str                                # controlled | native
     condition: str                             # text | vision | endpoint
     k_post: int | None = None                  # post-treatment decisions for THIS branch
-    history_window: Any = None
+    history_window: Any = None  # not used in the paper (always the full history)
     evidence_density: str | None = None
     budget_mode: str | None = None             # known | hidden, for THIS branch
 
@@ -464,6 +464,8 @@ def apply_history_window(
     items: list[dict[str, Any]], slots: list[dict[str, Any]], window: Any
 ) -> list[dict[str, Any]]:
     """Build the OUTGOING payload for one request under a history window.
+
+    Not used in the paper: every run shows the full history (window = "all").
 
     The accumulated transcript `items` is never mutated -- appends from the model must keep
     landing on the real transcript -- so this returns a rewritten copy in which experiments
