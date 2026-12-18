@@ -60,10 +60,21 @@ visx replay --state traffic_grok-4.6_r0_mid
 Runs are written to `runs/`. In the paper, one 15-step search averaged 0.4 to 0.5M input
 tokens and 3k to 6k output tokens, most of the input being the conversation so far.
 
+**Score a run.** The percentile compares each choice with every configuration in the space. 100 is the best.
+
+```python
+import json
+from visx import oracle
+
+run = json.load(open("runs/traffic_claude-opus-5_r0_vision_shown.json"))
+scores = oracle.load("traffic")
+print([scores[step["config_id"]]["percentile"] for step in run["steps"]])
+```
+
 ## Use your own
 
-**Presentation.** A presentation turns a result into what the agent reads. `visx/present.py` holds
-the two from the paper, and plot settings live in `visx/render.yaml`.
+**Your own way of showing results.** Edit `visx/present.py`, which draws the tables and plots. Each
+result gives you the raw curves and the final score:
 
 ```python
 from visx import SearchSpace
@@ -73,12 +84,12 @@ result.evidence["panels"]       # every curve: x, mean, sd
 result.objective                # the final score
 ```
 
-**Model.** `visx/providers.py` has one class per API behind `create(items, tool)`. Add a class and
-route your model name to it in `client_for`.
+**Your own model.** OpenAI, Anthropic and xAI models work out of the box. To add another provider,
+write a class like the ones in `visx/providers.py` and add your model's name to `client_for`.
 
-**Search space.** A space is two files, `data/<name>.parquet` and `spaces/<name>.json`, in the
-[dataset](https://huggingface.co/datasets/zlab-princeton/VisX) format. Point `VISX_DATA` at the folder
-that holds them.
+**Your own experiments.** Put your results in `my_data/data/my_space.parquet` and describe the task in
+`my_data/spaces/my_space.json`. The files in our
+[dataset](https://huggingface.co/datasets/zlab-princeton/VisX) show the format. Then run:
 
 ```bash
 VISX_DATA=my_data visx search --space my_space --model claude-opus-5
@@ -119,7 +130,15 @@ visx/
   rationale.py   what a rationale refers to (Figure 3b)
   reproduce.py   the paper's main results, from the released traces
 open_ended/      NanoGPT and Autoresearch
+docs/            hyperparameters of every space, and how rationales are coded
 tests/           offline tests, no key or network needed
+```
+
+## Tests
+
+```bash
+uv pip install -e ".[dev]"
+python -m pytest tests -q
 ```
 
 ## Citation
