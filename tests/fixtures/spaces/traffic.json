@@ -1,0 +1,62 @@
+{
+  "name": "traffic",
+  "task": "Traffic occupancy, hourly, horizon 168",
+  "domain": "forecasting",
+  "direction": "minimize",
+  "objective": "Minimize the mean MASE, i.e. the mean of the scaled absolute error across the forecast horizon, averaged over the forecast origins (n = 5 forecast origins per experiment).",
+  "n_configs": 36,
+  "params": [
+    "model",
+    "context",
+    "transform",
+    "rolling"
+  ],
+  "search_space": "LEGAL SEARCH SPACE\n\nGlobal model, recursive one-step forecasting. Horizon 168 (hourly), seasonal period 24.\nEach configuration is evaluated on 5 forecast origins over 750 series.\nEach experiment sets every field below.\n\nmodel:\n  ridge\n  lightgbm\n\ncontext:\n  48\n  168\n  336\n\ntransform:\n  level\n  diff1\n  diff24\n\nrolling:\n  off\n  on\n\nHeld fixed for every configuration:\n  normalize = on\n",
+  "tool": {
+    "type": "function",
+    "name": "run_experiment",
+    "description": "Run one forecasting configuration you have NOT already run in this episode, from the allowed grid. Repeating an earlier configuration is rejected.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "enum": [
+            "ridge",
+            "lightgbm"
+          ]
+        },
+        "context": {
+          "type": "number",
+          "enum": [
+            48.0,
+            168.0,
+            336.0
+          ]
+        },
+        "transform": {
+          "type": "string",
+          "enum": [
+            "level",
+            "diff1",
+            "diff24"
+          ]
+        },
+        "rolling": {
+          "type": "string",
+          "enum": [
+            "off",
+            "on"
+          ]
+        }
+      },
+      "required": [
+        "model",
+        "context",
+        "transform",
+        "rolling"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

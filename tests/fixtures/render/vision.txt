@@ -1,0 +1,8 @@
+Experiment 3
+
+Configuration  model=ridge  context=168  transform=diff24  rolling=off
+
+Experiments already run in this episode (do not repeat):
+  1. model=lightgbm  context=168  transform=diff24  rolling=on
+  2. model=ridge  context=168  transform=diff24  rolling=on
+  3. model=ridge  context=168  transform=diff24  rolling=off

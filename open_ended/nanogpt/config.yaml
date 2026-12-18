@@ -1,0 +1,73 @@
+# NanoGPT as run in the paper. The presentation (text or vision) is a command-line flag.
+
+# --- Candidate run budget ---------------------------------------------------
+# A token budget, not wall clock: the task service serves exactly this many fresh training
+# tokens and then ends the stream, so throughput never affects the score.
+token_budget: 70000000
+
+# Run contract, enforced by the task service and the read-only runtime, outside the agent's code.
+seqs_per_request: 32          # every data request is one batch of 32 sequences, no accumulation
+max_params: 50000000          # parameter ceiling, checked before any data is served
+max_gpus: 1
+one_pass: true                # one backward pass and one optimizer step per fresh batch
+no_progress_timeout_seconds: 3600   # a run with no service activity this long is recorded as a hang
+
+# --- Research loop ----------------------------------------------------------
+experiments: 50
+max_agent_turns: 500
+working_set_size: 5           # inspect outputs kept in context: the incumbent and the four latest runs
+# The incumbent changes only if research_val_loss < incumbent - keep_epsilon (3x the same-seed SD).
+keep_epsilon: 0.018
+
+# --- Task -------------------------------------------------------------------
+block_size: 512
+vocab_size: 50304
+n_probe: 2048                 # contexts per mid-training probe
+n_probe_points: 16
+n_research: 32768             # contexts for the score that decides keep or discard
+n_heldout: 65536              # contexts for the held-out endpoint (evaluate.py)
+logit_dtype: float32
+seq_multiple: 256
+
+# --- Data -------------------------------------------------------------------
+# FineWeb-Edu sample-10BT, GPT-2 BPE, split by document hash (task/prepare.py); val_research then
+# extended to 20M tokens (task/extend_split.py). Every run refuses a dataset whose hashes differ.
+data_dir: null                # or set NANOGPT_DATA_DIR
+split_salt: "fineweb-edu-v1"
+split_salt_sha256: 0a08a2d98b90a77525c18815adb44738092171bc5c57282256383786c053ad70
+split_manifest: task/split_manifest.json
+document_assignment_sha256: 02122c57a640c5ddf74ae640fc216585a7775a402a767eabcda5bd1b135e1ca5
+dataset_meta_sha256: bcfbe6fb4c7302658bd48decf784c96c01c95821ac960f912c69f5e827afc3c4
+dataset_sha256:
+  train_pool: 267da828b1754a919560af7417fab3d5d558a939a3af67956501b2c37c94f0c2
+  val_heldout: 22d4e2f9e51ec7d16932ed3f5e715fb8a27fc7145955fd29c9422b8386bff553
+  val_probe: dec31d55d672b0fd1e2e9309c33abdb7e20e6a3e606a35328b7e47fe581ab86e
+  val_research: f4fc0d0070fb25a7d7b2478a9ca227c342bae4fd23c6a8f3e067162a3fc5e006
+# val_heldout is never mounted into a research container. evaluate.py --unseal-heldout scores it
+# and logs every access (default: heldout_access.jsonl next to the data directory).
+heldout_access_log: null
+
+# --- Seeds ------------------------------------------------------------------
+base_research_seed: 42        # research seed = base + pair - 1, the same for Text and Vision
+condition_order:              # the paper's pairs; other pairs run Text first when odd
+  4: [text, vision]
+  5: [vision, text]
+  6: [text, vision]
+  7: [vision, text]
+  8: [text, vision]
+  9: [vision, text]
+heldout_seeds: [20001, 20002, 20003, 20004, 20005]
+
+# --- Model API --------------------------------------------------------------
+model: gpt-5.6-sol
+max_output_tokens: 8192
+api_retries: 6
+api_backoff_seconds: 30
+
+# --- Sandbox and evidence ---------------------------------------------------
+sandbox_backend: apptainer
+sandbox_image: ../sandbox.sif
+sandbox_image_sha256: null    # set to sha256sum of your build to pin it
+evidence_schema_version: 2
+vision_renderer_version: 6
+n_bins: 128                   # rows in every canonical trajectory

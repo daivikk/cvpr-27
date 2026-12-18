@@ -1,0 +1,26 @@
+# Autoresearch as run in the paper. The presentation (text or vision) is a command-line flag.
+
+train_seconds: 300
+# Process limit is train_seconds plus this: Apptainer start, imports and a cold torch.compile.
+startup_slack_seconds: 1500
+budget_tolerance_seconds: 2.0
+
+experiments: 25
+max_agent_turns: 500
+working_set_size: 5          # inspect outputs kept in context: the incumbent and the four latest runs
+
+model: gpt-5.6-sol
+max_output_tokens: 8192
+max_pre_generation_retries: 4
+retry_backoff_base_seconds: 2.0
+
+base_research_seed: 42       # research seed = base + pair - 1, the same for Text and Vision
+heldout_seeds: [10001, 10002, 10003, 10004, 10005]
+
+# Data from prepare.py; defaults to ~/.cache/autoresearch, or $AUTORESEARCH_CACHE_DIR.
+cache_dir: null
+
+sandbox_backend: apptainer
+sandbox_image: ../sandbox.sif
+sandbox_image_sha256: null   # set to sha256sum of your build to pin it
+vision_renderer_version: 2

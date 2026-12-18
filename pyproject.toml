@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visx"
+version = "0.1.0"
+description = "VisX: a benchmark of AI agents conducting experimental research."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+  "huggingface_hub",
+  "matplotlib==3.11.1",  # pinned: the paper's plots are byte-identical under this version
+  "numpy",
+  "pyarrow",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+visx = "visx.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["visx*"]
+
+[tool.setuptools.package-data]
+visx = ["render.yaml", "paper_values.json", "prompts/*.txt"]

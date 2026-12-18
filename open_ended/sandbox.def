@@ -1,0 +1,5 @@
+# The container both environments run in. Python and its packages are bound in from the host
+# environment at run time, so the image only provides a minimal root filesystem.
+#   apptainer build sandbox.sif sandbox.def
+Bootstrap: docker
+From: alpine:3.20

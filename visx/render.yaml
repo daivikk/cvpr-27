@@ -1,0 +1,48 @@
+# Plot settings shared by every configuration of a search space. Frozen: the paper's agents saw these.
+axis_policy:  # fixed: one y range for the whole space; auto: each plot fits its own data
+  convnext: fixed
+  pedestrian: auto
+  electricity: auto
+  traffic: auto
+  drone: auto
+  freeway: auto
+  tower: auto
+autoscale:
+  pad_fraction: 0.10
+  inset:  # zoom on the value-error curve after its initial spike
+    panels: [normalized_value_error]
+    x_cut: 0.15
+    spike_ratio: 3.0
+    min_points: 4
+zero_line_panels: [signed_error]
+layouts:
+  convnext:
+    primary_panel: val_acc
+    height_ratios: [2.0, 1.0]
+    extra_width_in: 0.4
+    extra_height_in: 0.8
+    y_tick_step: {val_acc: 5.0, train_loss: 1.0, val_loss: 1.0}
+figure:
+  dpi: 160
+  width_in: 7.2
+  height_in: 6.6
+  font_family: DejaVu Sans
+  font_size: 10
+  title_size: 11
+  label_size: 10
+  tick_size: 9
+  line_width: 1.9
+  band_alpha: 0.22
+  event_marker_size: 34
+  event_capsize: 3.0
+axes:
+  convnext:
+    x: [0.0, 59.0]
+    x_ticks: [0, 10, 20, 30, 40, 50, 59]
+    y: {val_acc: [0.0, 75.0], train_loss: [0.0, 8.0], val_loss: [0.0, 8.0]}
+  pedestrian: {x: [1.0, 24.0]}
+  electricity: {x: [0.0, 168.0]}
+  traffic: {x: [0.0, 168.0]}
+  drone: {x: [0.0, 1.0]}
+  freeway: {x: [0.0, 1.0]}
+  tower: {x: [0.0, 1.0]}

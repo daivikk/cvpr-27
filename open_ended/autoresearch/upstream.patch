@@ -1,0 +1,114 @@
+--- a/prepare.py
++++ b/prepare.py
+@@ -10,6 +10,7 @@
+ """
+ 
+ import os
++import json
+ import sys
+ import time
+ import math
+@@ -28,14 +29,14 @@
+ # ---------------------------------------------------------------------------
+ 
+ MAX_SEQ_LEN = 2048       # context length
+-TIME_BUDGET = 300        # training time budget in seconds (5 minutes)
++TIME_BUDGET = int(os.environ.get("AUTORESEARCH_TIME_BUDGET", "300"))
+ EVAL_TOKENS = 40 * 524288  # number of tokens for val eval
+ 
+ # ---------------------------------------------------------------------------
+ # Configuration
+ # ---------------------------------------------------------------------------
+ 
+-CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cache", "autoresearch")
++CACHE_DIR = os.environ.get("AUTORESEARCH_CACHE_DIR", os.path.join(os.path.expanduser("~"), ".cache", "autoresearch"))
+ DATA_DIR = os.path.join(CACHE_DIR, "data")
+ TOKENIZER_DIR = os.path.join(CACHE_DIR, "tokenizer")
+ BASE_URL = "https://huggingface.co/datasets/karpathy/climbmix-400b-shuffle/resolve/main"
+@@ -362,7 +363,46 @@
+         mask = nbytes > 0
+         total_nats += (loss_flat * mask).sum().item()
+         total_bytes += nbytes.sum().item()
+-    return total_nats / (math.log(2) * total_bytes)
++    result = total_nats / (math.log(2) * total_bytes)
++    out = os.environ.get("AUTORESEARCH_VAL_BPB_PATH")
++    if out:
++        payload = {"val_bpb": float(result)}
++        try:
++            if torch.cuda.is_available():
++                payload["peak_vram_mb"] = float(torch.cuda.max_memory_allocated() / 1024 / 1024)
++        except Exception:
++            pass
++        parent = os.path.dirname(out)
++        if parent:
++            os.makedirs(parent, exist_ok=True)
++        with open(out, "w", encoding="utf-8") as f:
++            json.dump(payload, f)
++    return result
++
++
++def record_train_step(step, progress_pct, train_loss_ema, lrm, dt_ms, tok_per_sec, epoch, remaining_seconds):
++    """Append one training-step record when AUTORESEARCH_STEP_LOG_PATH is set.
++
++    Values are quantized to the same precision as the vanilla training print line.
++    """
++    path = os.environ.get("AUTORESEARCH_STEP_LOG_PATH")
++    if not path:
++        return
++    payload = {
++        "step": int(step),
++        "progress_pct": float(f"{float(progress_pct):.1f}"),
++        "train_loss_ema": float(f"{float(train_loss_ema):.6f}"),
++        "lrm": float(f"{float(lrm):.2f}"),
++        "dt_ms": int(float(f"{float(dt_ms):.0f}")),
++        "tok_per_sec": int(round(float(tok_per_sec))),
++        "epoch": float(epoch),
++        "remaining_seconds": int(float(f"{float(remaining_seconds):.0f}")),
++    }
++    parent = os.path.dirname(path)
++    if parent:
++        os.makedirs(parent, exist_ok=True)
++    with open(path, "a", encoding="utf-8") as f:
++        f.write(json.dumps(payload) + "\n")
+ 
+ # ---------------------------------------------------------------------------
+ # Main
+--- a/train.py
++++ b/train.py
+@@ -23,7 +23,7 @@
+ repo = "varunneal/flash-attention-3" if cap == (9, 0) else "kernels-community/flash-attn3"
+ fa3 = get_kernel(repo).flash_attn_interface
+ 
+-from prepare import MAX_SEQ_LEN, TIME_BUDGET, Tokenizer, make_dataloader, evaluate_bpb
++from prepare import MAX_SEQ_LEN, TIME_BUDGET, Tokenizer, make_dataloader, evaluate_bpb, record_train_step
+ 
+ # ---------------------------------------------------------------------------
+ # GPT Model
+@@ -448,15 +448,16 @@
+ 
+ # Model size
+ DEPTH = 8               # number of transformer layers
+-DEVICE_BATCH_SIZE = 128  # per-device batch size (reduce if OOM)
++DEVICE_BATCH_SIZE = 64   # 128 OOMs on L40 44GB; TOTAL_BATCH_SIZE unchanged
+ 
+ # ---------------------------------------------------------------------------
+ # Setup: tokenizer, model, optimizer, dataloader
+ # ---------------------------------------------------------------------------
+ 
+ t_start = time.time()
+-torch.manual_seed(42)
+-torch.cuda.manual_seed(42)
++_seed = int(os.environ.get("AUTORESEARCH_EXPERIMENT_SEED", "42"))
++torch.manual_seed(_seed)
++torch.cuda.manual_seed(_seed)
+ torch.set_float32_matmul_precision("high")
+ device = torch.device("cuda")
+ autocast_ctx = torch.amp.autocast(device_type="cuda", dtype=torch.bfloat16)
+@@ -588,6 +589,7 @@
+     remaining = max(0, TIME_BUDGET - total_training_time)
+ 
+     print(f"\rstep {step:05d} ({pct_done:.1f}%) | loss: {debiased_smooth_loss:.6f} | lrm: {lrm:.2f} | dt: {dt*1000:.0f}ms | tok/sec: {tok_per_sec:,} | mfu: {mfu:.1f}% | epoch: {epoch} | remaining: {remaining:.0f}s    ", end="", flush=True)
++    record_train_step(step, pct_done, debiased_smooth_loss, lrm, dt * 1000, tok_per_sec, epoch, remaining)
+ 
+     # GC management (Python's GC causes ~500ms stalls)
+     if step == 0:

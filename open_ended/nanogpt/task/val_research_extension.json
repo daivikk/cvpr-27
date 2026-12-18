@@ -1,0 +1,29 @@
+{
+  "appended_all_assigned_to_split_by_frozen_rule": true,
+  "appended_doc_ids_sha256": "c38a5185349b36ca87742ea18a53a2d2ec7e863ec7644e412215dacc258734a1",
+  "appended_documents": 10434,
+  "appended_overlap_with_written_ids": {
+    "train_pool": 0,
+    "val_heldout": 0,
+    "val_probe": 0,
+    "val_research": 0
+  },
+  "appended_tokens": 11002047,
+  "new": {
+    "contexts": 38991,
+    "documents": 18886,
+    "sha256": "f4fc0d0070fb25a7d7b2478a9ca227c342bae4fd23c6a8f3e067162a3fc5e006",
+    "tokens": 20002705
+  },
+  "new_meta_sha256": "bcfbe6fb4c7302658bd48decf784c96c01c95821ac960f912c69f5e827afc3c4",
+  "old": {
+    "contexts": 17545,
+    "documents": 8452,
+    "sha256": "a291d01d28581fb2bfe36101f25b31799f6874f220b76ca2a9f31a51f5f4b8f7",
+    "tokens": 9000658
+  },
+  "old_meta_sha256": "feb76f04fa0b46d0d832d30091aea9e2440125c627640706254064f16555f484",
+  "old_shard_is_byte_prefix_of_new": true,
+  "split": "val_research",
+  "split_salt_sha256": "0a08a2d98b90a77525c18815adb44738092171bc5c57282256383786c053ad70"
+}
